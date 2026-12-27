@@ -6,8 +6,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { basename, relative, resolve } from "node:path";
-import { execFileSync } from "node:child_process";
+import { relative, resolve, sep } from "node:path";
 import {
   AGENTS_TREATMENTS,
   EFFORTS,
@@ -25,9 +24,24 @@ import {
   type Worker,
 } from "./types.js";
 import { canonicalJson, contentId, jsonLines, prettyCanonicalJson, sha256 } from "./canonical.js";
-import { EXPERIMENT_ROOT, REPO_ROOT } from "./paths.js";
+import { EXPERIMENT_ROOT } from "./paths.js";
 
 export const DESIGN_SEED = "sol-orchestration-v1-2026-07-10";
+// The v1 reference environment is a design input. Host capabilities belong
+// in the runtime preflight and must not change regeneration or verification.
+const V1_REFERENCE = {
+  cliPins: {
+    codex: "codex-cli 0.144.6",
+    claude: "2.1.214 (Claude Code)",
+    node: "v25.2.1",
+  },
+  environment: {
+    platform: "darwin",
+    architecture: "arm64",
+    repository: "agentic-skills-benchmarks",
+  },
+} satisfies Pick<DesignLock, "cliPins" | "environment">;
+
 export const MODEL_PINS: ModelPins = {
   orchestrator: "gpt-5.6-sol",
   workers: {
@@ -165,14 +179,6 @@ export function loadScenarios(root = EXPERIMENT_ROOT): TaskScenario[] {
   return scenarios;
 }
 
-function commandVersion(command: string, args: string[]): string {
-  try {
-    return execFileSync(command, args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
-  } catch {
-    return "unavailable";
-  }
-}
-
 function filesRecursively(root: string): string[] {
   if (!existsSync(root)) return [];
   const result: string[] = [];
@@ -194,7 +200,7 @@ function scopedHashes(root: string): Record<string, string> {
   const result: Record<string, string> = {};
   for (const scope of CHECKSUM_SCOPES) {
     for (const path of filesRecursively(resolve(root, scope))) {
-      result[relative(root, path)] = sha256(readFileSync(path));
+      result[relative(root, path).split(sep).join("/")] = sha256(readFileSync(path));
     }
   }
   return result;
@@ -247,11 +253,7 @@ export function buildGeneratedArtifacts(root = EXPERIMENT_ROOT): {
       "Higher reasoning effort has diminishing quality returns relative to latency and allowance consumption.",
     ],
     models: MODEL_PINS,
-    cliPins: {
-      codex: commandVersion("codex", ["--version"]),
-      claude: commandVersion("claude", ["--version"]),
-      node: process.version,
-    },
+    cliPins: { ...V1_REFERENCE.cliPins },
     taskHashes,
     rubric: RUBRIC,
     stoppingRules: {
@@ -267,11 +269,7 @@ export function buildGeneratedArtifacts(root = EXPERIMENT_ROOT): {
       rawArchiveGitBlobs: false,
       pilotGate: ["fixtures", "capabilities", "judge-agreement", "isolation", "budget", "harness-integrity"],
     },
-    environment: {
-      platform: process.platform,
-      architecture: process.arch,
-      repository: basename(REPO_ROOT),
-    },
+    environment: { ...V1_REFERENCE.environment },
     artifacts: {
       "assignments.jsonl": shaRecord(assignmentsText, assignments.length),
       "chunks.jsonl": shaRecord(chunksText, chunks.length),

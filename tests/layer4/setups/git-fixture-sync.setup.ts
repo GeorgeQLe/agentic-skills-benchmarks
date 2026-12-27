@@ -107,7 +107,7 @@ const setup: SkillBenchSetup = {
     const cloneRoot = mkdtempSync(join(tmpdir(), "sync-upstream-"));
     try {
       const originPath = join(workDir, ORIGIN_DIR);
-      git(cloneRoot, `git clone "${originPath}" upstream`);
+      git(cloneRoot, `git clone --branch main "${originPath}" upstream`);
       const upstreamPath = join(cloneRoot, "upstream");
       configureIdentity(upstreamPath);
       writeFiles(upstreamPath, UPSTREAM_FILES);

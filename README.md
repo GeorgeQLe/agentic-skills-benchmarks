@@ -98,6 +98,9 @@ The v1 experiment is checked in under `experiments/sol-orchestration/v1/`:
 
 - `design.lock.json` pins factors, models, CLI versions, hypotheses, rubric,
   stopping rules, environment fingerprint, task hashes, and artifact hashes.
+  The v1 reference host and CLI versions are pinned in `tests/orchestration/design.ts`.
+  Verification checks the original experiment bytes on any host. Check the
+  separate capability report for the versions actually available on this machine.
 - `assignments.jsonl` contains exactly 11,520 content-addressed delegated
   configurations; `chunks.jsonl` locks 1,440 chunks of eight.
 - `pilot-ofat.jsonl` contains the solo control, delegated reference, and all 28
